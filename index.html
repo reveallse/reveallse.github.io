@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Портфоліо 3D-моделей</title>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e6e8e3;--stage:#d3d7cd;--ink:#1e231c;--soft:#555d50;--red:#b93218}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Golos Text",sans-serif}
+header,main,footer{max-width:1300px;margin:auto;padding:24px 4vw}
+h1{font:500 clamp(28px,5vw,58px)/1.1 Unbounded,sans-serif}
+header p{color:var(--soft);max-width:52ch;margin-top:12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:36px}
+.stage{background:var(--stage);height:68vh;min-height:360px;position:relative}
+iframe{width:100%;height:100%;border:0;display:block}
+#empty{position:absolute;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
+[hidden]{display:none!important}
+h2{font:500 20px/1.3 Unbounded,sans-serif;margin:18px 0 4px;overflow-wrap:anywhere}
+ul{list-style:none;padding:0;margin-bottom:24px}
+li button{all:unset;display:block;width:100%;padding:12px 0;border-bottom:2px solid var(--stage);cursor:pointer;overflow-wrap:anywhere}
+li button[aria-current=true]{color:var(--red);border-color:var(--red);font-weight:600}
+.act{font:inherit;background:var(--ink);color:var(--bg);border:0;padding:10px 18px;cursor:pointer;display:inline-block}
+button:focus-visible,.act:focus-within{outline:3px solid var(--red)!important}
+#desc{white-space:pre-line;max-width:68ch}
+small{display:block;color:var(--soft);margin-top:8px}
+footer{color:var(--soft)}
+@media(max-width:760px){main{grid-template-columns:1fr}.stage{height:60vh}}
+</style>
+</head>
+<body>
+<header><h1 id="name"></h1><p id="about"></p></header>
+<main>
+  <section>
+    <div class="stage" id="stage">
+      <iframe id="view" title="3D-модель" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen hidden></iframe>
+      <div id="empty">Завантажую моделі…</div>
+    </div>
+    <h2 id="title"></h2><p id="desc"></p>
+  </section>
+  <nav aria-label="Роботи">
+    <ul id="list"></ul>
+  </nav>
+</main>
+<footer id="contact"></footer>
+
+<script>
+// ===== ЗМІНІТЬ ПІД СЕБЕ =====
+const SKETCHFAB_USER = "reveallse"; // ім’я з адреси sketchfab.com/ЦЕ_ІМ’Я
+const NAME = "3д модел хаб";
+const ABOUT = "список з моїх моделей";
+const CONTACT = "Пошта: німа";
+// ============================
+
+const $ = id => document.getElementById(id);
+$("name").textContent = NAME;
+$("about").textContent = ABOUT;
+$("contact").textContent = CONTACT;
+
+function show(m, btn) {
+  document.querySelectorAll("li button").forEach(b => b.setAttribute("aria-current", b === btn));
+  $("view").src = `https://sketchfab.com/models/${encodeURIComponent(m.uid)}/embed`;
+  $("view").hidden = false;
+  $("empty").hidden = true;
+  $("title").textContent = m.name;
+  $("desc").textContent = m.description || "";
+}
+
+async function load() {
+  const user = SKETCHFAB_USER.trim();
+  if (!user) {
+    $("empty").textContent = "Впишіть своє ім’я Sketchfab у SKETCHFAB_USER у файлі index.html.";
+    return;
+  }
+  let url = "https://api.sketchfab.com/v3/models?sort_by=-publishedAt&user=" + encodeURIComponent(user);
+  let first = true;
+  try {
+    while (url) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      for (const m of data.results) {
+        const li = document.createElement("li"), b = document.createElement("button");
+        b.textContent = m.name;
+        b.onclick = () => show(m, b);
+        li.append(b); $("list").append(li);
+        if (first) { show(m, b); first = false; }
+      }
+      url = data.next;
+    }
+    if (first) $("empty").textContent = "На цьому акаунті не знайдено опублікованих моделей.";
+  } catch {
+    const msg = "Не вдалося завантажити список із Sketchfab. Оновіть сторінку пізніше.";
+    if (first) $("empty").textContent = msg; else $("desc").textContent = msg;
+  }
+}
+load();
+</script>
+</body>
+</html>
